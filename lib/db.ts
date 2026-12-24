@@ -26,8 +26,10 @@ async function ouvrir(): Promise<Requete> {
   debug("db", url ? "ouverture de Postgres (DATABASE_URL)" : "ouverture de la base locale .data/base");
   if (url) {
     const { Pool } = await import("pg");
+    const { attachDatabasePool } = await import("@vercel/functions");
     const pool = new Pool({ connectionString: url, max: 3, idleTimeoutMillis: 10_000 });
     pool.on("error", (e) => debug("db", "connexion inactive fermée", { erreur: decrire(e) })); // Neon ferme les connexions quand il s'endort
+    attachDatabasePool(pool); // sur Vercel, ferme les connexions inactives avant la mise en pause
     q = async (sql, params) => (await pool.query(sql, params)).rows;
   } else {
     if (process.env.VERCEL) throw new Error("DATABASE_URL manque dans les variables d'environnement Vercel");
