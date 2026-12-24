@@ -1,5 +1,6 @@
 import { GROUPE, NOMS_COURTS, TEINTES } from "./config";
 import { aParis, enMinutes, heure } from "./dates";
+import { chrono, debug } from "./debug";
 import type { Bloc } from "./types";
 
 type Cours = { date: string; debut: number; fin: number; titre: string; salle: string; autonomie: boolean };
@@ -34,6 +35,7 @@ export function lireIcs(ics: string): Cours[] {
   const lignes = ics.replace(/\r?\n[ \t]/g, "").split(/\r?\n/);
   const cours: Cours[] = [];
   let e: Record<string, string> | null = null;
+  const ecartes = { annules: 0, datesIllisibles: 0, autreGroupe: 0 };
   for (const l of lignes) {
     if (l === "BEGIN:VEVENT") e = {};
     else if (l === "END:VEVENT" && e) {
@@ -45,13 +47,16 @@ export function lireIcs(ics: string): Cours[] {
         if (autonomie) titre = `${titre.replace(/\s*autonomie\s*/i, " ").trim() || "Travail"} en autonomie`;
         const salle = texte(e.LOCATION ?? "").replace(/^B\d+ - (Amphi \d+).*$/, "$1");
         cours.push({ date: a.date, debut: a.min, fin: b.min, titre, salle, autonomie });
-      }
+      } else if (e.STATUS === "CANCELLED") ecartes.annules++;
+      else if (!a || !b || a.date !== b.date || b.min <= a.min) ecartes.datesIllisibles++;
+      else ecartes.autreGroupe++;
       e = null;
     } else if (e) {
       const m = l.match(/^([A-Z-]+)(?:;[^:]*)?:(.*)$/);
       if (m) e[m[1]] = m[2];
     }
   }
+  debug("ade", "calendrier lu", { lignes: lignes.length, gardes: cours.length, ...ecartes });
   return cours.sort((x, y) => x.date.localeCompare(y.date) || x.debut - y.debut);
 }
 
@@ -88,9 +93,13 @@ export function blocsCours(cours: Cours[]): Bloc[] {
 }
 
 export async function telecharger(url: string): Promise<string> {
+  const temps = chrono();
+  debug("ade", "téléchargement du calendrier");
   const r = await fetch(url.replace(/^webcal:/, "https:"), { signal: AbortSignal.timeout(8000), cache: "no-store" });
+  debug("ade", "réponse reçue", { statut: r.status, type: r.headers.get("content-type"), temps: temps() });
   if (!r.ok) throw new Error(`ADE a répondu ${r.status}`);
   const t = await r.text();
+  debug("ade", "contenu reçu", { caracteres: t.length, temps: temps() });
   if (!t.includes("BEGIN:VCALENDAR")) throw new Error("Le lien ADE ne renvoie pas un calendrier iCal");
   return t;
 }

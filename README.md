@@ -1,77 +1,111 @@
-# Agenda de Romain
+# Agenda
 
-Un agenda à partager par lien : cours ADE, midi et pauses, soirées, moments bloqués, et où je dors le week-end.
+Un agenda personnel à partager par lien, pensé pour les étudiants dont l'emploi du temps est sur ADE. Vos proches voient quand vous êtes libre, sans créer de compte et sans pouvoir modifier quoi que ce soit.
 
-- `/a/TON-CODE` : ce que voient les autres, sans compte et sans pouvoir modifier
-- `/admin` : ton côté, avec mot de passe
+L'agenda affiche :
 
-## 1. Récupérer le lien iCal d'ADE
+- vos cours, importés automatiquement depuis ADE, avec la pause de midi et les pauses entre deux cours
+- vos soirées et moments perso, ponctuels ou répétés
+- vos moments bloqués, affichés « Occupé » sans plus de détail
+- l'endroit où vous dormez le week-end
 
-1. Va sur https://planning.univ-rennes.fr et ouvre **Agenda**.
-2. En haut, retire 3C1, 3C2 et 3C avec la croix. Garde seulement **3D2**.
-3. Clique sur l'icône de partage, puis **Agenda** (ICAL), et copie le lien.
+Il comporte deux parties :
 
-Si ADE te demande des dates, prends jusqu'à la fin de l'année. Garde ce lien pour toi : il donne accès à ton planning.
+- `/a/VOTRE-CODE` : la vue partagée, en lecture seule
+- `/admin` : votre espace de gestion, protégé par mot de passe
 
-## 2. Mettre le code sur GitHub
+L'application a été conçue pour l'ADE de l'Université de Rennes. La lecture des groupes suit le format des intitulés de cours de cette université (par exemple `TD 3D I`) : ailleurs, il faudra sans doute adapter `lib/ade.ts`.
 
-Crée un dépôt **privé** et vide sur GitHub, puis dans ce dossier :
+## Prérequis
+
+- Node.js 20.9 ou plus récent, pour l'essayer en local
+- un compte GitHub, [Neon](https://neon.com) (base de données) et [Vercel](https://vercel.com) (hébergement), pour le mettre en ligne
+
+## 1. Récupérer et personnaliser le code
+
+Créez votre propre copie du dépôt sur GitHub (bouton **Fork**), puis clonez-la :
 
 ```bash
-git init
-git add .
-git commit -m "Première version"
-git branch -M main
-git remote add origin https://github.com/TON-COMPTE/agenda-romain.git
-git push -u origin main
+git clone https://github.com/VOTRE-COMPTE/agenda.git
+cd agenda
+npm install
 ```
 
-## 3. Créer la base sur Neon
+Dans `lib/config.ts`, modifiez au minimum :
 
-1. Crée un projet gratuit sur https://neon.com, en choisissant une région en Europe.
-2. Clique sur **Connect** et copie l'adresse qui commence par `postgresql://`.
+- `PRENOM` : le prénom affiché en haut de l'agenda
+- `GROUPE` : votre groupe, sous la forme année, lettre, numéro (par exemple `3D2`). Les cours des autres groupes sont masqués.
 
-Les tables se créent toutes seules à la première visite.
+Les lieux du week-end se règlent à deux endroits : `LIEUX` dans `lib/config.ts`, et les titres montrés aux visiteurs (« Chez lui », « Chez Maman »…) dans la fonction `nuitPublique` de `lib/agenda.ts`. Gardez quatre lieux dans le même ordre : le premier est votre domicile, le dernier ouvre un champ libre.
 
-## 4. Mettre en ligne sur Vercel
+## 2. Récupérer le lien iCal d'ADE
 
-1. Sur https://vercel.com, connecte-toi avec GitHub et importe le dépôt.
-2. Avant de déployer, ajoute ces 4 variables d'environnement :
+1. Ouvrez https://planning.univ-rennes.fr, puis **Agenda**.
+2. En haut, retirez les groupes qui ne sont pas le vôtre avec la croix.
+3. Cliquez sur l'icône de partage, puis **Agenda** (ICAL), et copiez le lien.
+
+Si ADE demande des dates, choisissez jusqu'à la fin de l'année. Ne partagez pas ce lien : il donne accès à votre planning.
+
+## 3. Essayer en local
+
+Créez un fichier `.env.local` à la racine du projet :
+
+```bash
+ADMIN_PASSWORD="un-mot-de-passe-long"
+VIEW_CODE="un-code-difficile-a-deviner"
+ADE_ICS_URL="le-lien-ical-ade"
+```
+
+Puis lancez :
+
+```bash
+npm run dev   # http://localhost:3000/admin
+npm test      # lance les tests
+```
+
+Sans `DATABASE_URL`, une base locale est créée dans le dossier `.data`.
+
+## 4. Mettre en ligne
+
+1. Envoyez vos modifications de `lib/config.ts` sur GitHub (`git commit`, puis `git push`).
+2. Sur Neon, créez un projet gratuit, de préférence dans une région européenne. Cliquez sur **Connect** et copiez l'adresse qui commence par `postgresql://`. Les tables se créent toutes seules à la première visite.
+3. Sur Vercel, connectez-vous avec GitHub et importez votre dépôt.
+4. Avant de déployer, ajoutez les variables d'environnement ci-dessous.
+5. Cliquez sur **Deploy**.
+6. Ouvrez `/admin` sur votre site, connectez-vous, puis cliquez sur **Copier le lien à partager**.
+
+### Variables d'environnement
 
 | Nom | Valeur |
 | --- | --- |
-| `ADMIN_PASSWORD` | ton mot de passe admin, 10 caractères minimum, unique à ce site |
-| `VIEW_CODE` | le code du lien partagé, 10 caractères minimum, difficile à deviner |
-| `ADE_ICS_URL` | le lien de l'étape 1 |
-| `DATABASE_URL` | l'adresse de l'étape 3 |
+| `ADMIN_PASSWORD` | mot de passe de l'espace admin, 10 caractères minimum, unique à ce site |
+| `VIEW_CODE` | code du lien partagé, 10 caractères minimum, difficile à deviner |
+| `ADE_ICS_URL` | lien iCal de l'étape 2 |
+| `DATABASE_URL` | adresse de la base Neon (facultative en local) |
+| `NEXT_PUBLIC_DEBUG_AGENDA` | facultative : `1` allume les logs de débogage, `0` les éteint |
 
-3. Clique sur **Deploy**.
-4. Ouvre `/admin` sur ton site, connecte-toi, puis **Copier le lien à partager**.
-
-Après avoir changé une variable, il faut redéployer pour qu'elle soit prise en compte.
-
-## Essayer sur ton ordi
-
-```bash
-npm install
-cp .env.example .env.local   # puis remplis ADMIN_PASSWORD et VIEW_CODE
-npm run dev                  # http://localhost:3000/admin
-npm test
-```
-
-Sans `DATABASE_URL`, une base de test est créée dans `.data`.
+Sur Vercel, redéployez après chaque changement de variable pour qu'il soit pris en compte.
 
 ## Bon à savoir
 
-- **ADE** est relu au maximum une fois par heure, quand quelqu'un ouvre l'agenda. Le bouton Actualiser force la mise à jour. Si ADE est en panne, les derniers cours restent affichés.
-- **Couper l'accès à tout le monde** : change `VIEW_CODE`. L'ancien lien ne marche plus.
-- **Te déconnecter partout** : change `ADMIN_PASSWORD`.
-- **Vie privée** : la note d'un moment bloqué, un lieu masqué et le nom des profs ne sont jamais envoyés aux visiteurs.
+- **Mise à jour des cours** : ADE est relu au maximum une fois par heure, quand quelqu'un ouvre l'agenda. Le bouton **Actualiser** force la mise à jour. Si ADE est en panne, les derniers cours importés restent affichés.
+- **Couper l'accès aux visiteurs** : changez `VIEW_CODE`. L'ancien lien ne fonctionne plus.
+- **Déconnecter tous vos appareils** : changez `ADMIN_PASSWORD`.
+- **Vie privée** : la note d'un moment bloqué, un lieu masqué et le nom des enseignants ne sont jamais envoyés aux visiteurs.
 
-## Où changer quoi
+## Déboguer
 
-- `lib/config.ts` : couleurs, groupe, prénom, noms courts des matières
+Avec `npm run dev`, des logs `[agenda:...]` s'affichent dans le terminal (accès, ADE, base, actions, pages) et dans la console du navigateur (clics, envois). En ligne, ils sont éteints par défaut.
+
+Pour les allumer en ligne, ajoutez `NEXT_PUBLIC_DEBUG_AGENDA=1` et redéployez. Ils seront aussi visibles dans la console des visiteurs : retirez la variable une fois le problème trouvé.
+
+Ces logs ne contiennent ni mot de passe, ni code de partage, ni lien ADE, ni note privée. En local, Next.js affiche en revanche les adresses visitées, donc le code de partage : vérifiez le terminal avant d'en publier une capture.
+
+## Structure du projet
+
+- `lib/config.ts` : prénom, groupe, couleurs, lieux, noms courts des matières
 - `lib/ade.ts` : lecture d'ADE, midi et pauses
-- `lib/moments.ts` : répétitions et ce qui est public
+- `lib/moments.ts` : répétitions et informations visibles par les visiteurs
+- `lib/debug.ts` : logs de débogage
 - `app/a/[code]/page.tsx` : écrans des visiteurs
-- `app/admin` et `components` : ton côté
+- `app/admin` et `components` : espace admin

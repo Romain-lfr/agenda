@@ -5,6 +5,7 @@ import { ade, couleursLieux } from "@/lib/agenda";
 import { lireIcs } from "@/lib/ade";
 import { GROUPE, PALETTE, TEINTES } from "@/lib/config";
 import { aParis, aujourdhui, dateValide, heure, intervalle, jourLong, lundi, plus, vendredi } from "@/lib/dates";
+import { debug } from "@/lib/debug";
 import { nuitDu, tousLesMoments } from "@/lib/db";
 import { duree, occurrences, phraseRepetition } from "@/lib/moments";
 import { actualiserAde, deconnexion } from "./actions";
@@ -26,6 +27,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
   const aVenir = moments
     .map((m) => ({ m, prochain: occurrences(m, plus(jour, -1), plus(jour, 800))[0] }))
     .sort((a, b) => (a.prochain ?? "9").localeCompare(b.prochain ?? "9"));
+  debug("page", "admin", { vendredi: ven, coursAVenir: cours.length, moments: moments.length, etatAde: etat.erreur ?? "ok" });
   const code = process.env.VIEW_CODE ?? "";
 
   return (

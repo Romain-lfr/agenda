@@ -5,6 +5,7 @@ import { bonCode } from "@/lib/acces";
 import { nuitPublique, semaine, type NuitPublique } from "@/lib/agenda";
 import { PRENOM, TEINTES } from "@/lib/config";
 import { aujourdhui, dateValide, heure, intervalle, jourCourt, jourLong, jourSemaine, lundi, plus, vendredi } from "@/lib/dates";
+import { debug } from "@/lib/debug";
 import { placer, resume } from "@/lib/grille";
 import type { Bloc } from "@/lib/types";
 
@@ -21,6 +22,7 @@ export default async function Page({ params, searchParams }: Props) {
   const jour = dateValide(s.jour) ? s.jour : null;
   const lun = lundi(jour ?? (dateValide(s.semaine) ? s.semaine : aujourdhui()));
   const [jours, nuit] = await Promise.all([semaine(lun), nuitPublique(vendredi(lun))]);
+  debug("page", jour ? "vue jour" : "vue semaine", { jour, lundi: lun, blocs: jours.reduce((n, j) => n + j.blocs.length, 0), nuit: nuit !== null });
   return jour ? <VueJour {...{ base, jour, jours, nuit }} /> : <VueSemaine {...{ base, lun, jours, nuit }} />;
 }
 

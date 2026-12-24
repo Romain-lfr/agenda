@@ -1,4 +1,5 @@
 import "server-only";
+import { chrono, debug, decrire } from "./debug";
 import type { Frequence, Genre, Moment, Nuit } from "./types";
 
 type Ligne = Record<string, any>;
@@ -21,10 +22,12 @@ const SCHEMA = [
 async function ouvrir(): Promise<Requete> {
   const url = process.env.DATABASE_URL;
   let q: Requete;
+  const temps = chrono();
+  debug("db", url ? "ouverture de Postgres (DATABASE_URL)" : "ouverture de la base locale .data/base");
   if (url) {
     const { Pool } = await import("pg");
     const pool = new Pool({ connectionString: url, max: 3, idleTimeoutMillis: 10_000 });
-    pool.on("error", () => {}); // Neon ferme les connexions quand il s'endort
+    pool.on("error", (e) => debug("db", "connexion inactive fermée", { erreur: decrire(e) })); // Neon ferme les connexions quand il s'endort
     q = async (sql, params) => (await pool.query(sql, params)).rows;
   } else {
     if (process.env.VERCEL) throw new Error("DATABASE_URL manque dans les variables d'environnement Vercel");
@@ -34,14 +37,25 @@ async function ouvrir(): Promise<Requete> {
     const base = await PGlite.create(".data/base");
     q = async (sql, params) => (await base.query<Ligne>(sql, params as any[])).rows;
   }
-  for (const s of SCHEMA) await q(s).catch(() => q(s)); // deux premières visites en même temps
+  for (const s of SCHEMA) await q(s).catch((e) => { debug("db", "création de table à réessayer", { erreur: decrire(e) }); return q(s); }); // deux premières visites en même temps
+  debug("db", "base prête", { temps: temps() });
   return q;
 }
 
 const g = globalThis as unknown as { baseAgenda?: Promise<Requete> };
 async function q(sql: string, params?: unknown[]) {
-  g.baseAgenda ??= ouvrir().catch((e) => { g.baseAgenda = undefined; throw e; });
-  return (await g.baseAgenda)(sql, params);
+  g.baseAgenda ??= ouvrir().catch((e) => { g.baseAgenda = undefined; debug("db", "ouverture ratée", { erreur: decrire(e) }); throw e; });
+  const requete = await g.baseAgenda;
+  // Les paramètres ne sont pas affichés : ils contiennent les notes privées.
+  const court = sql.replace(/\s+/g, " ").slice(0, 70), temps = chrono();
+  try {
+    const lignes = await requete(sql, params);
+    debug("db", court, { lignes: lignes.length, temps: temps() });
+    return lignes;
+  } catch (e) {
+    debug("db", `ÉCHEC ${court}`, { erreur: decrire(e), temps: temps() });
+    throw e;
+  }
 }
 
 const lire = (l: Ligne): Moment => ({

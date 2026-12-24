@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useActionState, useState, useTransition } from "react";
 import { changerCouleurLieu, changerNuit, connexion } from "@/app/admin/actions";
 import { LIEUX, PALETTE } from "@/lib/config";
+import { debug, decrire } from "@/lib/debug";
 import type { Nuit } from "@/lib/types";
 import { Fleche } from "./icones";
 
@@ -24,8 +25,8 @@ export function CopierLien({ chemin }: { chemin: string }) {
   const [etat, setEtat] = useState("Copier le lien à partager");
   const copier = async () => {
     const url = location.origin + chemin;
-    try { await navigator.clipboard.writeText(url); setEtat("Lien copié"); }
-    catch { setEtat(url); }
+    try { await navigator.clipboard.writeText(url); setEtat("Lien copié"); debug("ecran", "lien copié"); }
+    catch (e) { debug("ecran", "copie impossible, on affiche le lien", { erreur: decrire(e) }); setEtat(url); }
   };
   return <button className="lien souligne" onClick={copier} style={{ overflowWrap: "anywhere", textAlign: "left" }} aria-live="polite">{etat}</button>;
 }
@@ -45,16 +46,18 @@ export function Dors({ vendredi, nuit, couleurs: init, titre, dates, avant, apre
   // On change l'écran tout de suite et on revient en arrière si l'enregistrement rate.
   const essayer = (faire: () => Promise<void>, annuler: () => void) => lancer(async () => {
     setErreur(false);
-    try { await faire(); } catch { annuler(); setErreur(true); }
+    try { await faire(); } catch (e) { debug("ecran", "enregistrement raté, retour en arrière", { erreur: decrire(e) }); annuler(); setErreur(true); }
   });
   const choisir = (i: number) => {
     const avantClic = lieu, neuf = i === lieu ? null : i;
+    debug("ecran", "choix du lieu", { vendredi, avant: avantClic, apres: neuf });
     setLieu(neuf);
     essayer(() => changerNuit(vendredi, neuf, autre), () => setLieu(avantClic));
   };
   const colorer = (i: number) => {
     if (lieu === null) return;
     const avantClic = couleurs;
+    debug("ecran", "choix de la couleur", { lieu, couleur: i });
     setCouleurs(couleurs.map((v, j) => (j === lieu ? i : v)));
     essayer(() => changerCouleurLieu(lieu, i), () => setCouleurs(avantClic));
   };

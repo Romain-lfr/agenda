@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 import { effacerMoment, sauverMoment } from "@/app/admin/actions";
 import { PALETTE, TEINTES } from "@/lib/config";
 import { dateValide, heure, heureValide, jourLong, jourSemaine, nomJour, plus } from "@/lib/dates";
+import { debug, decrire } from "@/lib/debug";
 import { duree, enBloc, occurrences, phraseRepetition } from "@/lib/moments";
 import type { Frequence, Genre, Moment } from "@/lib/types";
 
@@ -27,8 +28,13 @@ export function Formulaire({ id, initial, aujourdhui }: { id?: string; initial: 
   const prochaines = id && repete && complet ? occurrences({ ...m, id: "", sauts: [] }, debut, plus(debut, 400)).slice(0, 6) : [];
 
   const envoyer = (faire: () => Promise<string | void>) => lancer(async () => {
-    try { setErreur((await faire()) || ""); }
-    catch (e) { unstable_rethrow(e); setErreur("Pas enregistré. Vérifie ta connexion et réessaie."); }
+    debug("ecran", "envoi du formulaire", { id, genre: m.genre, frequence: m.frequence });
+    try {
+      const refus = (await faire()) || "";
+      if (refus) debug("ecran", "refusé par le serveur", { refus });
+      setErreur(refus);
+    }
+    catch (e) { unstable_rethrow(e); debug("ecran", "envoi raté", { erreur: decrire(e) }); setErreur("Pas enregistré. Vérifie ta connexion et réessaie."); }
   });
 
   return (
