@@ -12,6 +12,7 @@ export type EtatAde = { ics: string; le: number | null; erreur: string | null };
 
 const HEURE = 3600e3;
 let dernierEchec = 0;
+const ERREUR_ADE = "ADE ne répond pas, les cours affichés sont ceux du dernier import";
 
 /** Garde le calendrier ADE en base et le recharge toutes les heures. Si ADE est en panne, on garde l'ancien. */
 export async function ade(forcer = false): Promise<EtatAde> {
@@ -21,21 +22,23 @@ export async function ade(forcer = false): Promise<EtatAde> {
   if (!url) debug("agenda", "ADE_ICS_URL absent, on garde le cache", { age });
   if (!url) return { ics: cache?.ics ?? "", le: cache?.le ?? null, erreur: "Le lien iCal ADE n'est pas encore configuré" };
   const frais = cache && Date.now() - cache.le < HEURE;
-  if (!forcer && (frais || Date.now() - dernierEchec < 60e3)) {
-    debug("agenda", frais ? "cours pris dans le cache" : "ADE a échoué il y a moins d'une minute, on garde le cache", { age });
-    return { ics: cache?.ics ?? "", le: cache?.le ?? null, erreur: null };
+  const echecRecent = Date.now() - dernierEchec < 60e3;
+  if (!forcer && (frais || echecRecent)) {
+    debug("agenda", echecRecent ? "ADE a échoué il y a moins d'une minute, on garde le cache" : "cours pris dans le cache", { age });
+    return { ics: cache?.ics ?? "", le: cache?.le ?? null, erreur: echecRecent ? ERREUR_ADE : null };
   }
   debug("agenda", forcer ? "import ADE forcé" : "cache ADE périmé ou vide, import", { age });
   try {
     const neuf = { ics: await telecharger(url), le: Date.now() };
     await regler("ade", neuf);
+    dernierEchec = 0;
     debug("agenda", "import ADE enregistré");
     return { ...neuf, erreur: null };
   } catch (e) {
     dernierEchec = Date.now();
     debug("agenda", "détail de l'échec ADE", { erreur: decrire(e), age });
     console.error("Import ADE raté :", e instanceof Error ? e.message : "erreur inconnue");
-    return { ics: cache?.ics ?? "", le: cache?.le ?? null, erreur: "ADE ne répond pas, les cours affichés sont ceux du dernier import" };
+    return { ics: cache?.ics ?? "", le: cache?.le ?? null, erreur: ERREUR_ADE };
   }
 }
 

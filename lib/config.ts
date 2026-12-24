@@ -24,6 +24,9 @@ export const TEINTES = {
 export const LIEUX = ["Chez moi", "Maman", "Papa", "Autre"];
 export const COULEURS_LIEUX = [0, 1, 2, 3];
 
+// ADE finit certains titres par le code d'un prof (4 majuscules) : on le retire, sauf si c'est un de ces sigles.
+export const SIGLES = ["RECO"];
+
 // Noms courts pour la vue semaine : si le titre contient le mot de gauche, on affiche celui de droite.
 export const NOMS_COURTS: [string, string][] = [
   ["Administration BD", "Admin BD"],

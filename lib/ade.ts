@@ -1,4 +1,4 @@
-import { GROUPE, NOMS_COURTS, TEINTES } from "./config";
+import { GROUPE, NOMS_COURTS, SIGLES, TEINTES } from "./config";
 import { aParis, enMinutes, heure } from "./dates";
 import { chrono, debug } from "./debug";
 import type { Bloc } from "./types";
@@ -15,20 +15,36 @@ function lireDate(v: string) {
   return { date: `${a}-${mo}-${j}`, min: enMinutes(`${h}:${mi}`) };
 }
 
-/** "3D I" ou "3B2CD I" concernent-ils le 3D2 ? Si on ne sait pas lire le groupe, on garde le cours. */
+/** Sépare "Administration BD TD Noté 3D I" en nom, type, noté, année et groupes. Sans groupe, "3I" ou "3 I" vise toute l'année. */
+function decouper(resume: string) {
+  const m = resume.match(/^(.*?)\s+(CM|TD|TP|DS)(\s+[Nn]ot[ée])?\s+(\d)\s*(?:I|((?:[A-Z]\d?)+?)\s*I?)\s*$/);
+  if (m) return { nom: m[1], type: m[2], note: !!m[3], annee: m[4], groupes: m[5] ?? "" };
+  // "DS RECO 3B2CD I" : le type n'est pas juste avant le groupe, on exige alors le "I" final.
+  const n = resume.match(/^(.*?)\s+(\d)\s*(?:I|((?:[A-Z]\d?)+?)\s+I)\s*$/);
+  return n && { nom: n[1], type: "", note: false, annee: n[2], groupes: n[3] ?? "" };
+}
+
+/** "3D I", "3B2CD I" ou "3I" concernent-ils le 3D2 ? Si on ne sait pas lire le groupe, on garde le cours. */
 export function pourMonGroupe(resume: string, groupe = GROUPE) {
-  const m = resume.match(/\b(?:CM|TD|TP|DS)\s+(\d)((?:[A-Z]\d?)+)(?:\s+I)?\s*$/);
-  if (!m) return true;
-  if (m[1] !== groupe[0]) return false;
-  const vises: string[] = m[2].match(/[A-Z]\d?/g) ?? [];
-  return vises.includes(groupe.slice(1)) || vises.includes(groupe[1]);
+  const d = decouper(resume);
+  if (!d) return true;
+  if (d.annee !== groupe[0]) return false;
+  const vises: string[] = d.groupes.match(/[A-Z]\d?/g) ?? [];
+  return !vises.length || vises.includes(groupe.slice(1)) || vises.includes(groupe[1]);
+}
+
+/** "BD CTHI" devient "BD" : le code du prof ne doit pas partir chez les visiteurs. */
+function sansProf(nom: string) {
+  const mots = nom.split(/\s+/);
+  while (mots.length > 1 && /^[A-Z]{4}([/+,-][A-Z]{4})*$/.test(mots.at(-1)!) && !SIGLES.includes(mots.at(-1)!)) mots.pop();
+  return mots.join(" ");
 }
 
 /** "R6.C.05 Administration BD TD 3D I" devient "Administration BD" */
 export function titrePropre(resume: string) {
-  const m = resume.match(/^(.*?)\s+(CM|TD|TP|DS)\s+\d(?:[A-Z]\d?)+(?:\s+I)?\s*$/);
-  const base = (m ? m[1] : resume).replace(/^[RS]\d+(?:\.[A-Z])?(?:\.\d+)?\s+/, "").trim() || resume.trim();
-  return m?.[2] === "DS" ? `DS ${base}` : base;
+  const d = decouper(resume);
+  const base = (d ? sansProf(d.nom) : resume).replace(/^(?:R|S|SA[éÉeE])\d+(?:\.[A-Z])?(?:\.\d+)?\s+(?:\(R[\d.A-Z]+\)\s+)?/, "").trim() || resume.trim();
+  return `${d?.type === "DS" ? "DS " : ""}${base}${d?.note ? " noté" : ""}`;
 }
 
 export function lireIcs(ics: string): Cours[] {

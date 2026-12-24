@@ -15,6 +15,25 @@ const moment = (x: Partial<Moment>): Moment => ({
 });
 
 describe("ADE", () => {
+  it.each([
+    ["R5.01 management CM 3I", true, "management"],
+    ["R5.03 Politique de com. CM 3 I", true, "Politique de com."],
+    ["R5.01 management CM 2I", false, "management"],
+    ["R5.C.08 Techniques IA Graphes TD Noté 3D I", true, "Techniques IA Graphes noté"],
+    ["R5.C.08 Techniques IA Graphes TD Noté 3C I", false, "Techniques IA Graphes noté"],
+    ["R5.A.06 (R5.C.04) Prog. multimédia CM 3 I", true, "Prog. multimédia"],
+    ["SAé5.C.01 DS RECO 3B2CD I", true, "DS RECO"],
+    ["SAé5.C.01 DS BD 3AB I", false, "DS BD"],
+    ["R6.C.05 Administration BD TD 3D2  I", true, "Administration BD"],
+    ["SAé5.C.01 BD CTHI TD 3D I", true, "BD"],
+    ["SAé5.C.01 Sys Rec MBRA FGUI TP 3D2 I", true, "Sys Rec"],
+    ["Forum armée de terre + DGA + DGSE", true, "Forum armée de terre + DGA + DGSE"],
+    ["Accueil INFO 3A", true, "Accueil INFO 3A"],
+  ])("lit « %s »", (resume, pourMoi, titre) => {
+    expect(pourMonGroupe(resume, "3D2")).toBe(pourMoi);
+    expect(titrePropre(resume)).toBe(titre);
+  });
+
   it("lit le lundi 4 janvier avec midi et pauses, à l'heure de Paris", () => {
     const b = blocsCours(lireIcs(ics(
       ev("20270104T071500Z", "20270104T091500Z", "R5.C.02 PPP Autonomie TD 3D I"),

@@ -41,8 +41,9 @@ Les lieux du week-end se règlent à deux endroits : `LIEUX` dans `lib/config.ts
 ## 2. Récupérer le lien iCal d'ADE
 
 1. Ouvrez https://planning.univ-rennes.fr, puis **Agenda**.
-2. En haut, retirez les groupes qui ne sont pas le vôtre avec la croix.
-3. Cliquez sur l'icône de partage, puis **Agenda** (ICAL), et copiez le lien.
+2. En haut, retirez avec la croix les groupes qui ne sont pas le vôtre.
+3. Cliquez sur l'icône de partage, puis **Agenda** (ni « PDF », ni « Generate URL »), et copiez le lien.
+4. Vérifiez le lien : le contenu téléchargé doit commencer par `BEGIN:VCALENDAR`. Si une page web s'ouvre, ce n'est pas le bon lien.
 
 Si ADE demande des dates, choisissez jusqu'à la fin de l'année. Ne partagez pas ce lien : il donne accès à votre planning.
 
@@ -55,6 +56,8 @@ ADMIN_PASSWORD="un-mot-de-passe-long"
 VIEW_CODE="un-code-difficile-a-deviner"
 ADE_ICS_URL="le-lien-ical-ade"
 ```
+
+Gardez les guillemets autour du lien ADE.
 
 Puis lancez :
 
