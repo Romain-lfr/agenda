@@ -54,6 +54,7 @@ export async function actualiserAde() {
   revalidatePath("/admin");
 }
 
+/** Renvoie le message à afficher si le moment est refusé, ou "" s'il est enregistré. */
 export async function sauverMoment(m: Omit<Moment, "id">, id?: string): Promise<string> {
   await exigerAdmin();
   const genres: Genre[] = ["bloque", "soiree", "perso"], frequences: Frequence[] = ["jamais", "semaine", "2semaines", "mois"];
@@ -73,7 +74,7 @@ export async function sauverMoment(m: Omit<Moment, "id">, id?: string): Promise<
     sauts: repete && Array.isArray(m.sauts) ? m.sauts.filter(dateValide).slice(0, 400) : [], couleur: indice(m.couleur, PALETTE.length) ?? 0,
   }, id);
   revalidatePath("/admin");
-  redirect("/admin");
+  return "";
 }
 
 export async function effacerMoment(id: string) {
@@ -82,5 +83,4 @@ export async function effacerMoment(id: string) {
   debug("action", "effacerMoment", { id, existe });
   if (existe) await supprimerMoment(id);
   revalidatePath("/admin");
-  redirect("/admin");
 }

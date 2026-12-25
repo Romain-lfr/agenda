@@ -43,6 +43,10 @@ h2 { font-size: 19px; line-height: 1.2; font-weight: 700; }
 .legende i { width: 13px; height: 13px; border-radius: 4px; }
 @media (min-width: 640px) { .bloc { font-size: 13px; padding: 6px; letter-spacing: 0; } .sept { grid-template-columns: 36px repeat(7, minmax(0, 1fr)); margin-inline: 0; } }
 
+/* Glisser pour changer de semaine : `clip` garde l'en-tête collant, contrairement à `hidden` */
+.glisser { overflow-x: clip; margin-inline: -16px; padding-inline: 16px; touch-action: pan-y pinch-zoom; }
+.glisser > div { transition: translate .2s ease-out, opacity .2s ease-out; }
+
 /* Vue jour */
 .jours { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin: 14px -4px; }
 .jours a { border-radius: 12px; min-height: 58px; padding: 8px 0; font-size: 13px; line-height: 1.25; background: var(--fond); text-align: center; text-decoration: none; }
@@ -83,4 +87,32 @@ h2 { font-size: 19px; line-height: 1.2; font-weight: 700; }
 .coche input { width: 24px; height: 24px; margin: 0; accent-color: #6a35c9; }
 .apercu { border-radius: 14px; padding: 14px 16px; font-size: 15px; margin-top: 8px; overflow-wrap: anywhere; }
 .apercu strong { display: block; font-size: 20px; line-height: 1.2; }
+
+/* Ma semaine (admin) : on touche un créneau, le panneau s'ouvre en bas */
+.tete { position: sticky; top: 0; z-index: 3; background: #fff; }
+.tete button { border: 0; background: none; padding: 6px 0 8px; min-height: 48px; font-size: 13px; line-height: 1.2; text-align: center; }
+.tete strong { display: block; font-size: 18px; }
+.tete button[aria-current] { color: var(--rouge); }
+.toucher { cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.toucher .colonne { overflow: visible; background: repeating-linear-gradient(var(--creux) 0 39px, #e5e0da 39px 40px); }
+.toucher .bloc { border: 0; text-align: left; display: flex; align-items: flex-start; }
+.toucher .fixe { pointer-events: none; }
+.etendre { display: block; width: 100%; min-height: 44px; border: 0; background: none; font-size: 14px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.minuit { position: absolute; left: 0; right: 0; border-top: 2px dashed var(--trait); pointer-events: none; }
+.choisi { position: absolute; left: -2px; right: -2px; z-index: 2; border-radius: 6px; padding: 4px; font-size: 12px; line-height: 1.2; font-weight: 700; cursor: grab; touch-action: none; box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--encre); }
+.choisi:active { cursor: grabbing; }
+.choisi > span { display: block; height: 100%; overflow: hidden; }
+.poignee { position: absolute; width: 32px; height: 32px; display: grid; place-items: center; cursor: ns-resize; touch-action: none; }
+.poignee::after { content: ""; width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 3px solid var(--encre); }
+.poignee.haute { top: -18px; right: -8px; }
+.poignee.basse { bottom: -18px; left: -8px; }
+.panneau { position: fixed; z-index: 10; bottom: 0; left: 50%; translate: -50% 0; width: min(100%, 480px); max-height: 56dvh; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 12px; padding: 12px 16px calc(16px + env(safe-area-inset-bottom)); background: #fff; border-radius: 20px 20px 0 0; box-shadow: 0 -6px 30px rgba(23, 19, 15, .25); outline: none; }
+.panneau > * { flex: none; }
+.panneau h3 { margin: 0; font-size: 19px; }
+.regle { display: flex; align-items: center; justify-content: space-between; border-radius: 12px; background: var(--fond); }
+.regle button { width: 44px; height: 52px; border: 0; background: none; font-size: 24px; font-weight: 700; }
+.regle span { text-align: center; font-size: 13px; line-height: 1.2; }
+.regle strong { display: block; font-size: 18px; font-variant-numeric: tabular-nums; }
+.valider { position: sticky; bottom: calc(-16px - env(safe-area-inset-bottom)); padding: 8px 0; background: #fff; }
+@media (min-width: 1240px) { .panneau { left: auto; right: 24px; bottom: 24px; translate: none; width: 340px; max-height: calc(100dvh - 48px); border-radius: 20px; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

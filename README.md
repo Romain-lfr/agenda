@@ -89,6 +89,12 @@ Sans `DATABASE_URL`, une base locale est créée dans le dossier `.data`.
 
 Sur Vercel, redéployez après chaque changement de variable pour qu'il soit pris en compte.
 
+## Ajouter un moment
+
+Dans `/admin`, touchez un créneau de votre semaine (à la souris, vous pouvez aussi le tracer). Il se règle en tirant ses poignées ou avec les boutons − et +, puis un panneau permet de choisir le type, le titre, le lieu et la répétition. Touchez un moment existant pour le modifier, le supprimer ou sauter une seule date d'une série. La grille va de 7h à 22h : « Voir avant 7h » et « Voir après 22h », au-dessus et en dessous, affichent le reste de la journée.
+
+Sur téléphone, glissez la grille vers la gauche ou la droite pour changer de semaine. Les visiteurs peuvent faire de même.
+
 ## Bon à savoir
 
 - **Mise à jour des cours** : ADE est relu au maximum une fois par heure, quand quelqu'un ouvre l'agenda. Le bouton **Actualiser** force la mise à jour. Si ADE est en panne, les derniers cours importés restent affichés.

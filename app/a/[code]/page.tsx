@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Glisser } from "@/components/glisser";
 import { Fleche, Lune } from "@/components/icones";
 import { bonCode } from "@/lib/acces";
 import { nuitPublique, semaine, type NuitPublique } from "@/lib/agenda";
@@ -51,6 +52,7 @@ function VueSemaine({ base, lun, jours, nuit }: { base: string; lun: string; jou
         <Lune />
         <div>{ce ? "Ce week-end" : "Ce week-end-là"}, il dort <strong>{nuit?.titre ?? "Pas encore décidé"}</strong></div>
       </div>
+      <Glisser semaine={lun} avant={`${base}?semaine=${plus(lun, -7)}`} apres={`${base}?semaine=${plus(lun, 7)}`}>
       <div className="sept">
         <span />
         {jours.map((j) => (
@@ -77,6 +79,7 @@ function VueSemaine({ base, lun, jours, nuit }: { base: string; lun: string; jou
           <div className="dodo" style={{ gridColumn: "6 / span 2", background: nuit.bg, color: nuit.fg }}>{nuit.court}</div>
         </div>
       )}
+      </Glisser>
       <div className="legende">
         {([["Cours", "cours"], ["Midi, pause", "pause"], ["Autonomie", "autonomie"], ["Occupé", "bloque"], ["Soirée", "soiree"]] as const).map(([nom, t]) => (
           <span key={t}><i style={{ background: TEINTES[t].bg }} />{nom}</span>

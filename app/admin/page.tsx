@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { Connexion, CopierLien, Dors } from "@/components/admin";
+import { Planning } from "@/components/planning";
 import { estAdmin } from "@/lib/acces";
 import { ade, couleursLieux } from "@/lib/agenda";
-import { lireIcs } from "@/lib/ade";
+import { blocsCours, lireIcs } from "@/lib/ade";
 import { GROUPE, PALETTE, TEINTES } from "@/lib/config";
 import { aParis, aujourdhui, dateValide, heure, intervalle, jourLong, lundi, plus, vendredi } from "@/lib/dates";
 import { debug } from "@/lib/debug";
@@ -13,14 +14,15 @@ import { actualiserAde, deconnexion } from "./actions";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Mon agenda" };
 
-export default async function Admin({ searchParams }: { searchParams: Promise<{ w?: string }> }) {
+export default async function Admin({ searchParams }: { searchParams: Promise<{ w?: string; m?: string }> }) {
   if (!(await estAdmin())) return <Connexion />;
-  const { w } = await searchParams;
+  const { w, m: ouvrir } = await searchParams;
   const jour = aujourdhui();
   const ven = vendredi(dateValide(w) ? w : jour);
   const [nuit, couleurs, moments, etat] = await Promise.all([nuitDu(ven), couleursLieux(), tousLesMoments(), ade()]);
 
-  const cours = lireIcs(etat.ics).filter((c) => c.date >= jour);
+  const tous = lireIcs(etat.ics), cours = tous.filter((c) => c.date >= jour);
+  const semaine = lundi(ven), dimanche = plus(semaine, 6);
   const lun = cours[0] && lundi(cours[0].date);
   const n = cours.filter((c) => c.date <= plus(lun ?? jour, 6)).length;
 
@@ -41,6 +43,9 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
         dates={`Nuits ${intervalle(ven, plus(ven, 1)).replace(" au ", " et du ")}`}
         avant={`/admin?w=${plus(ven, -7)}`} apres={`/admin?w=${plus(ven, 7)}`} />
 
+      <Planning lun={semaine} jour={jour} moments={moments} ouvrir={moments.find((m) => m.id === ouvrir)?.id}
+        cours={blocsCours(tous.filter((c) => c.date >= semaine && c.date <= dimanche))} />
+
       <section className="section">
         <div className="rang">
           <div>
@@ -55,12 +60,12 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
 
       <section className="section">
         <h2>Ce que j’ai ajouté</h2>
-        {!aVenir.length && <p className="doux" style={{ marginTop: 6 }}>Rien pour l’instant. Ajoute une soirée ou bloque un moment.</p>}
+        {!aVenir.length && <p className="doux" style={{ marginTop: 6 }}>Rien pour l’instant. Touche un créneau dans ta semaine pour commencer.</p>}
         {aVenir.map(({ m, prochain }) => {
           const [a, b] = duree(m);
           const nom = m.genre === "bloque" ? m.titre || "Moment bloqué" : m.titre || (m.genre === "soiree" ? "Soirée" : "Perso");
           return (
-            <Link key={m.id} className="item" href={`/admin/moment/${m.id}`} prefetch={false}>
+            <Link key={m.id} className="item" href={`/admin?w=${prochain ?? m.date}&m=${m.id}`} prefetch={false} scroll={false}>
               <i style={{ background: m.genre === "perso" ? PALETTE[m.couleur].bg : TEINTES[m.genre].bg }} />
               <span>
                 <strong>{nom}{m.lieu && `, ${m.lieu}`}</strong><br />
@@ -73,8 +78,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
       </section>
 
       <div style={{ marginTop: "auto", paddingTop: 24 }}>
-        <Link className="bouton" href="/admin/moment">Ajouter un moment</Link>
-        <div className="rang" style={{ marginTop: 10 }}>
+        <div className="rang">
           {code.length >= 10 ? <CopierLien chemin={`/a/${code}`} /> : <p className="erreur">VIEW_CODE manque ou fait moins de 10 caractères : le lien partagé ne marche pas.</p>}
           <form action={deconnexion}><button className="lien souligne">Se déconnecter</button></form>
         </div>

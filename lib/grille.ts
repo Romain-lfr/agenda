@@ -2,9 +2,9 @@ import { heure } from "./dates";
 import type { Bloc } from "./types";
 
 /** Quand deux blocs se chevauchent, ils se partagent la largeur de la colonne. */
-export function placer(blocs: Bloc[]) {
+export function placer<T extends Pick<Bloc, "debut" | "fin">>(blocs: T[]) {
   const tries = [...blocs].sort((a, b) => a.debut - b.debut || b.fin - a.fin);
-  const res: { bloc: Bloc; voie: number; voies: number }[] = [];
+  const res: { bloc: T; voie: number; voies: number }[] = [];
   let groupe: typeof res = [], finGroupe = -1, fins: number[] = [];
   const fermer = () => { for (const x of groupe) x.voies = fins.length; groupe = []; fins = []; };
   for (const bloc of tries) {

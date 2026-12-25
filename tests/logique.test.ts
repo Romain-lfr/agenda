@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { blocsCours, lireIcs, pourMonGroupe, titrePropre } from "@/lib/ade";
-import { intervalle, jourSemaine, lundi, vendredi } from "@/lib/dates";
+import { deplacer, etirer, fenetre, poser, tracer } from "@/lib/creneau";
+import { enHorloge, intervalle, jourSemaine, lundi, vendredi } from "@/lib/dates";
 import { placer, resume } from "@/lib/grille";
 import { enBloc, occurrences, phraseRepetition } from "@/lib/moments";
 import type { Moment } from "@/lib/types";
@@ -106,5 +107,39 @@ describe("dates et grille", () => {
     const x = (debut: number, fin: number) => ({ ...enBloc(moment({}), "2027-01-09"), debut, fin });
     expect(placer([x(480, 600), x(540, 660), x(600, 700), x(800, 900)]).map((p) => [p.voie, p.voies])).toEqual([[0, 2], [1, 2], [0, 2], [0, 1]]);
     expect(resume([x(1260, 1620)])).toBe("Libre jusqu’à 21h");
+  });
+});
+
+describe("créneau posé dans la semaine", () => {
+  it("se cale sur la demi-heure : 1 h en journée, 3 h le soir", () => {
+    expect(poser(617)).toEqual([600, 660]);
+    expect(poser(1270)).toEqual([1260, 1440]);
+    expect(poser(1640)[0]).toBe(1410); // touché après minuit : reste sur le jour de départ
+  });
+  it("s'étire sans jamais se retourner ni durer 24 h", () => {
+    expect(etirer([600, 660], "fin", 722)).toEqual([600, 720]);
+    expect(etirer([600, 660], "fin", 500)).toEqual([600, 615]);
+    expect(etirer([600, 660], "debut", 900)).toEqual([645, 660]);
+    expect(etirer([600, 660], "fin", 9999)).toEqual([600, 600 + 1425]);
+    expect(etirer([1260, 1620], "debut", 0)).toEqual([195, 1620]);
+  });
+  it("se déplace en gardant sa durée, même après minuit", () => {
+    expect(deplacer([1260, 1620], 1322)).toEqual([1320, 1680]);
+    expect(deplacer([600, 660], -50)).toEqual([0, 60]);
+  });
+  it("se trace dans les deux sens", () => {
+    expect(tracer(605, 700)).toEqual([600, 705]);
+    expect(tracer(700, 605)).toEqual([600, 705]);
+  });
+  it("redonne une heure d'horloge", () => {
+    expect([495, 1440, 1620].map(enHorloge)).toEqual(["08:15", "00:00", "03:00"]);
+  });
+  it("affiche 7h-22h, élargi seulement si besoin", () => {
+    const f = (blocs: [number, number][], choisi: [number, number] | null = null) => fenetre(blocs.map(([debut, fin]) => ({ debut, fin })), choisi, 28);
+    expect(f([[495, 615]])).toEqual([7, 22]);
+    expect(f([[1260, 1620]])).toEqual([7, 22]); // commence avant 22h : coupé en bas
+    expect(f([[330, 400], [1380, 1530]])).toEqual([5, 26]);
+    expect(f([], [1260, 1620])).toEqual([7, 27]);
+    expect(f([], [1410, 2000])).toEqual([7, 28]);
   });
 });

@@ -17,6 +17,9 @@ export const heureValide = (h: unknown): h is string => typeof h === "string" &&
 
 export const enMinutes = (h: string) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3, 5));
 
+/** 495 devient "08:15", 1620 (3h le lendemain) devient "03:00" */
+export const enHorloge = (min: number) => `${String(Math.floor(min / 60) % 24).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
+
 /** 495 devient "8h15", 1620 (3h le lendemain) devient "3h" */
 export function heure(min: number) {
   const m = min % 1440;
